@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Zaplecze WOŚP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { background: #000; overscroll-behavior: none; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-25%); } }
+    .animate-bounce { animation: bounce 1s infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const API = '';
+    const REFRESH_INTERVAL = 2000;
+
+    // Icons
+    const Icon = ({ d, className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+    );
+    const Shield = (p) => <Icon {...p} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />;
+    const Lock = (p) => <Icon {...p} d="M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zM7 11V7a5 5 0 0 1 10 0v4" />;
+    const X = (p) => <Icon {...p} d="M18 6L6 18M6 6l12 12" />;
+    const Menu = (p) => <Icon {...p} d="M3 12h18M3 6h18M3 18h18" />;
+    const ArrowLeft = (p) => <Icon {...p} d="M19 12H5M12 19l-7-7 7-7" />;
+    const ShoppingBag = (p) => <Icon {...p} d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />;
+    const Megaphone = (p) => <Icon {...p} d="M3 11l18-5v12L3 13v-2zM11.6 16.8a3 3 0 1 1-5.8-1.6" />;
+    const Bell = (p) => <Icon {...p} d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />;
+    const Clock = (p) => <Icon {...p} d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2" />;
+    const Send = (p) => <Icon {...p} d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />;
+    const Camera = (p) => <Icon {...p} d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />;
+    const Heart = (p) => <Icon {...p} d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />;
+    const Settings = (p) => <Icon {...p} d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
+    const Package = (p) => <Icon {...p} d="M16.5 9.4l-9-5.19M21 16V8l-9-5-9 5v8l9 5 9-5zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />;
+    const MapPin = (p) => <Icon {...p} d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />;
+    const MessageCircle = (p) => <Icon {...p} d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />;
+    const Trash = (p) => <Icon {...p} d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />;
+    const Plus = (p) => <Icon {...p} d="M12 5v14M5 12h14" />;
+    const Check = (p) => <Icon {...p} d="M20 6L9 17l-5-5" />;
+    const ChevronRight = (p) => <Icon {...p} d="M9 18l6-6-6-6" />;
+    const Search = (p) => <Icon {...p} d="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" />;
+
+    // ============ MAIN APP ============
+    function App() {
+      const [screen, setScreen] = useState('splash');
+      const [user, setUser] = useState(() => {
+        const s = localStorage.getItem('wosp_user');
+        return s ? JSON.parse(s) : null;
+      });
+      const [sztab, setSztab] = useState(() => {
+        const s = localStorage.getItem('wosp_sztab');
+        return s ? JSON.parse(s) : null;
+      });
+
+      useEffect(() => {
+        if (screen === 'splash') {
+          setTimeout(() => {
+            if (user && sztab) setScreen('main');
+            else setScreen('select');
+          }, 2000);
+        }
+      }, []);
+
+      useEffect(() => {
+        if (user) localStorage.setItem('wosp_user', JSON.stringify(user));
+        if (sztab) localStorage.setItem('wosp_sztab', JSON.stringify(sztab));
+      }, [user, sztab]);
+
+      const BG = ({children}) => (
+        <div className="relative min-h-screen bg-black overflow-hidden">
+          <div className="fixed inset-0 bg-gradient-to-br from-gray-950 via-black to-gray-950" />
+          <div className="fixed inset-0 pointer-events-none">
+            <div className="absolute top-0 left-0 w-72 h-72 bg-amber-500 rounded-full blur-3xl opacity-5" />
+            <div className="absolute bottom-0 right-0 w-80 h-80 bg-purple-600 rounded-full blur-3xl opacity-5" />
+          </div>
+          <div className="relative z-10 text-white min-h-screen">{children}</div>
+        </div>
+      );
+
+      if (screen === 'splash') return (
+        <BG>
+          <div className="flex flex-col items-center justify-center min-h-screen">
+            <p className="text-gray-500 text-lg tracking-widest italic mb-1">zaplecze</p>
+            <h1 className="text-5xl font-black italic bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">WOŚP</h1>
+            <div className="mt-10 flex gap-2">
+              {['bg-amber-400','bg-pink-500','bg-cyan-400'].map((c,i) => (
+                <div key={i} className={`w-2.5 h-2.5 ${c} rounded-full animate-bounce`} style={{animationDelay:`${i*100}ms`}} />
+              ))}
+            </div>
+          </div>
+        </BG>
+      );
+
+      if (screen === 'select') return <SelectSztab BG={BG} setSztab={setSztab} setScreen={setScreen} />;
+      if (screen === 'register') return <Register BG={BG} sztab={sztab} setUser={setUser} setScreen={setScreen} />;
+      
+      return <MainApp BG={BG} user={user} setUser={setUser} sztab={sztab} setSztab={setSztab} setScreen={setScreen} />;
+    }
+
+    // ============ SELECT SZTAB ============
+    function SelectSztab({ BG, setSztab, setScreen }) {
+      const [sztaby, setSztaby] = useState([]);
+      const [search, setSearch] = useState('');
+      const [tab, setTab] = useState('all');
+      const [temp, setTemp] = useState(null);
+      const [code, setCode] = useState('');
+      const [err, setErr] = useState('');
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => {
+        fetch(API + '/api/sztaby')
+          .then(r => r.json())
+          .then(data => { setSztaby(data); setLoading(false); })
+          .catch(() => setLoading(false));
+      }, []);
+
+      const foreign = sztaby.filter(s => s.flag && s.flag !== '🇵🇱');
+      const polish = sztaby.filter(s => !s.flag || s.flag === '🇵🇱');
+      const list = tab === 'foreign' ? foreign : tab === 'polish' ? polish : sztaby;
+      const filtered = list.filter(s => s.name.toLowerCase().includes(search.toLowerCase()));
+
+      const submit = async () => {
+        const res = await fetch(API + `/api/sztaby/${temp.id}/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (data.valid) {
+          setSztab(temp);
+          setScreen('register');
+        } else {
+          setErr('Nieprawidłowy kod');
+        }
+      };
+
+      return (
+        <BG>
+          <div className="flex flex-col min-h-screen">
+            <header className="bg-gray-950/80 backdrop-blur-xl px-4 py-4 border-b border-gray-800">
+              <div className="flex justify-between items-start mb-3">
+                <div>
+                  <p className="text-gray-600 text-xs italic">zaplecze</p>
+                  <h1 className="text-2xl font-black bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">WOŚP</h1>
+                </div>
+                <a href="/admin" className="bg-gray-800 p-2 rounded-lg">
+                  <Shield className="w-5 h-5 text-amber-400" />
+                </a>
+              </div>
+              <h2 className="text-white font-bold mb-3">Wybierz swój sztab</h2>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Szukaj..."
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-2.5 pl-10 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500/50" />
+              </div>
+            </header>
+
+            <div className="flex border-b border-gray-800 bg-gray-950/50">
+              <button onClick={() => setTab('all')} className={`flex-1 py-3 text-sm font-medium ${tab === 'all' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-gray-500'}`}>Wszystkie</button>
+              <button onClick={() => setTab('foreign')} className={`flex-1 py-3 text-sm font-medium ${tab === 'foreign' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-gray-500'}`}>🌍 Zagraniczne</button>
+              <button onClick={() => setTab('polish')} className={`flex-1 py-3 text-sm font-medium ${tab === 'polish' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-gray-500'}`}>🇵🇱 Polskie</button>
+            </div>
+
+            <div className="flex-1 overflow-auto p-3">
+              {loading ? (
+                <div className="text-center py-12 text-gray-500">Ładowanie...</div>
+              ) : filtered.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">Brak sztabów. Dodaj w panelu admina.</div>
+              ) : filtered.map(s => (
+                <button key={s.id} onClick={() => { setTemp(s); setCode(''); setErr(''); }}
+                  className="w-full bg-gray-900/50 border border-gray-800 rounded-xl p-3 mb-2 text-left active:border-amber-500/50 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">{s.flag || '🇵🇱'}</span>
+                    <div>
+                      <p className="text-white font-medium text-sm">{s.name}</p>
+                      <p className="text-gray-500 text-xs">#{s.id} • {s.region}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-gray-600" />
+                </button>
+              ))}
+            </div>
+
+            {temp && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="absolute inset-0 bg-black/90" onClick={() => setTemp(null)} />
+                <div className="relative bg-gray-950 border border-gray-800 rounded-2xl p-5 w-full max-w-xs">
+                  <button onClick={() => setTemp(null)} className="absolute top-3 right-3 p-2 bg-gray-800 rounded-full"><X className="w-4 h-4" /></button>
+                  <div className="text-center mb-5">
+                    <span className="text-3xl">{temp.flag || '🇵🇱'}</span>
+                    <h3 className="text-white font-bold mt-2">{temp.name}</h3>
+                    <p className="text-gray-500 text-xs">#{temp.id}</p>
+                  </div>
+                  <div className="bg-gray-900 rounded-xl p-4 mb-4">
+                    <div className="flex items-center gap-2 mb-3"><Lock className="w-4 h-4 text-amber-400" /><span className="text-white text-sm font-medium">Kod dostępu</span></div>
+                    <input type="password" value={code} onChange={e => { setCode(e.target.value); setErr(''); }} placeholder="Wpisz kod..."
+                      className="w-full bg-black border border-gray-800 rounded-lg px-4 py-3 text-white text-center tracking-widest placeholder-gray-600 focus:outline-none focus:border-amber-500/50" />
+                    {err && <p className="text-red-400 text-xs mt-2 text-center">{err}</p>}
+                  </div>
+                  <button onClick={submit} disabled={!code} className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold py-3 rounded-xl disabled:opacity-40">Dołącz</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </BG>
+      );
+    }
+
+    // ============ REGISTER ============
+    function Register({ BG, sztab, setUser, setScreen }) {
+      const [name, setName] = useState('');
+      const [avatar, setAvatar] = useState('');
+      const [photo, setPhoto] = useState(null);
+      const [usePhoto, setUsePhoto] = useState(false);
+      const [loading, setLoading] = useState(false);
+      const fileRef = useRef();
+      const avatars = ['😀','😎','🤩','🥳','😊','👨','👩','🧔','❤️','🎸','🎨','⭐','💪'];
+
+      const handlePhoto = (e) => {
+        const f = e.target.files[0];
+        if (f) {
+          const r = new FileReader();
+          r.onloadend = () => { setPhoto(r.result); setUsePhoto(true); setAvatar(''); };
+          r.readAsDataURL(f);
+        }
+      };
+
+      const register = async () => {
+        setLoading(true);
+        const res = await fetch(API + '/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sztab_id: sztab.id,
+            name,
+            avatar: usePhoto ? null : avatar,
+            photo: usePhoto ? photo : null
+          })
+        });
+        const newUser = await res.json();
+        setUser(newUser);
+        setScreen('main');
+      };
+
+      return (
+        <BG>
+          <div className="flex flex-col min-h-screen p-5">
+            <div className="text-center mb-6">
+              <p className="text-gray-500 text-xs italic">zaplecze</p>
+              <h1 className="text-3xl font-black bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">WOŚP</h1>
+              <div className="mt-3 inline-flex items-center gap-2 bg-gray-900 px-3 py-1.5 rounded-full">
+                <span>{sztab?.flag || '🇵🇱'}</span><span className="text-gray-400 text-xs">{sztab?.name}</span>
+              </div>
+            </div>
+            <div className="flex-1 flex flex-col justify-center">
+              <div className="bg-gray-950 border border-gray-800 rounded-2xl p-5">
+                <h2 className="text-white text-xl font-bold text-center mb-1">Przedstaw się! 👋</h2>
+                <p className="text-gray-500 text-center text-xs mb-5">Twoje imię będzie widoczne</p>
+                <input value={name} onChange={e => setName(e.target.value)} placeholder="Twoje imię..."
+                  className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-white placeholder-gray-600 mb-4 focus:outline-none focus:border-amber-500/50" />
+                <input type="file" ref={fileRef} onChange={handlePhoto} accept="image/*" className="hidden" />
+                <button onClick={() => fileRef.current?.click()}
+                  className={`w-full flex items-center justify-center gap-3 p-4 rounded-xl border-2 border-dashed mb-3 ${usePhoto && photo ? 'border-amber-500 bg-amber-500/10' : 'border-gray-700'}`}>
+                  {photo ? (
+                    <><img src={photo} className="w-10 h-10 rounded-full object-cover" /><span className="text-white">Zdjęcie wybrane</span>{usePhoto && <Check className="w-4 h-4 text-amber-400" />}</>
+                  ) : (
+                    <><Camera className="w-5 h-5 text-gray-500" /><span className="text-gray-500">Dodaj zdjęcie</span></>
+                  )}
+                </button>
+                <div className="flex items-center gap-3 my-3"><div className="flex-1 h-px bg-gray-800" /><span className="text-gray-600 text-xs">lub emotka</span><div className="flex-1 h-px bg-gray-800" /></div>
+                <div className="grid grid-cols-5 gap-2 mb-5">
+                  {avatars.map((a, i) => (
+                    <button key={i} onClick={() => { setAvatar(a); setUsePhoto(false); }}
+                      className={`text-xl p-2 rounded-lg ${avatar === a && !usePhoto ? 'bg-amber-500 scale-110' : 'bg-gray-800'}`}>{a}</button>
+                  ))}
+                </div>
+                <button onClick={register} disabled={!name.trim() || (!avatar && !photo) || loading}
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold py-3 rounded-xl disabled:opacity-40">
+                  {loading ? 'Rejestracja...' : 'Dołącz! 🎉'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </BG>
+      );
+    }
+
+    // ============ MAIN APP ============
+    function MainApp({ BG, user, setUser, sztab, setSztab, setScreen }) {
+      const [tab, setTab] = useState('products');
+      const [menu, setMenu] = useState(false);
+      const [modal, setModal] = useState(null);
+      const [products, setProducts] = useState([]);
+      const [announces, setAnnounces] = useState([]);
+      const [selectedProduct, setSelectedProduct] = useState(null);
+      const [users, setUsers] = useState([]);
+
+      const fetchData = useCallback(async () => {
+        try {
+          const [prodRes, annRes, usersRes] = await Promise.all([
+            fetch(API + `/api/sztaby/${sztab.id}/products`),
+            fetch(API + `/api/sztaby/${sztab.id}/announces`),
+            fetch(API + `/api/sztaby/${sztab.id}/users`)
+          ]);
+          setProducts(await prodRes.json());
+          setAnnounces(await annRes.json());
+          setUsers(await usersRes.json());
+        } catch (e) {}
+      }, [sztab?.id]);
+
+      useEffect(() => {
+        if (sztab?.id) {
+          fetchData();
+          const interval = setInterval(fetchData, REFRESH_INTERVAL);
+          return () => clearInterval(interval);
+        }
+      }, [sztab?.id, fetchData]);
+
+      const getUser = (id) => users.find(u => u.id === id);
+
+      const logout = () => {
+        localStorage.removeItem('wosp_user');
+        localStorage.removeItem('wosp_sztab');
+        setUser(null);
+        setSztab(null);
+        setScreen('select');
+      };
+
+      const makeAdmin = async () => {
+        await fetch(API + `/api/users/${user.id}/make-admin`, { method: 'PUT' });
+        setUser({ ...user, is_admin: 1 });
+        localStorage.setItem('wosp_user', JSON.stringify({ ...user, is_admin: 1 }));
+      };
+
+      if (selectedProduct) {
+        return <ProductDetail BG={BG} product={selectedProduct} setProduct={setSelectedProduct} user={user} getUser={getUser} sztab={sztab} fetchData={fetchData} />;
+      }
+
+      return (
+        <BG>
+          <div className="flex flex-col min-h-screen">
+            <header className="bg-gray-950/80 backdrop-blur-xl px-4 py-3 flex items-center justify-between border-b border-gray-800">
+              <div className="flex items-center gap-3">
+                {user?.photo ? <img src={user.photo} className="w-10 h-10 rounded-full object-cover border-2 border-amber-500/50" /> : <span className="text-2xl">{user?.avatar}</span>}
+                <div>
+                  <p className="font-bold">{user?.name}</p>
+                  <p className="text-gray-500 text-xs">{sztab?.flag || '🇵🇱'} {sztab?.name} {user?.is_admin ? '👑' : ''}</p>
+                </div>
+              </div>
+              <button onClick={() => setMenu(true)} className="p-2 bg-gray-800 rounded-lg"><Menu className="w-5 h-5" /></button>
+            </header>
+
+            <div className="flex-1 overflow-auto pb-20">
+              {tab === 'products' ? (
+                <ProductsList products={products} getUser={getUser} setSelectedProduct={setSelectedProduct} />
+              ) : (
+                <AnnouncesList announces={announces} getUser={getUser} user={user} sztab={sztab} fetchData={fetchData} setModal={setModal} />
+              )}
+            </div>
+
+            <nav className="fixed bottom-0 left-0 right-0 bg-gray-950/90 backdrop-blur-xl border-t border-gray-800 flex justify-around py-2">
+              <button onClick={() => setTab('products')} className={`flex flex-col items-center px-6 py-2 rounded-xl ${tab === 'products' ? 'bg-amber-500/20' : ''}`}>
+                <ShoppingBag className={`w-5 h-5 ${tab === 'products' ? 'text-amber-400' : 'text-gray-500'}`} />
+                <span className={`text-xs mt-1 ${tab === 'products' ? 'text-amber-400' : 'text-gray-500'}`}>Produkty</span>
+              </button>
+              <button onClick={() => setModal('addProduct')} className="bg-gradient-to-r from-amber-500 to-orange-500 p-3 rounded-full -mt-5 shadow-lg shadow-amber-500/30">
+                <Plus className="w-5 h-5 text-black" />
+              </button>
+              <button onClick={() => setTab('announces')} className={`flex flex-col items-center px-6 py-2 rounded-xl ${tab === 'announces' ? 'bg-amber-500/20' : ''}`}>
+                <Megaphone className={`w-5 h-5 ${tab === 'announces' ? 'text-amber-400' : 'text-gray-500'}`} />
+                <span className={`text-xs mt-1 ${tab === 'announces' ? 'text-amber-400' : 'text-gray-500'}`}>Ogłoszenia</span>
+              </button>
+            </nav>
+
+            {menu && <SideMenu setMenu={setMenu} user={user} sztab={sztab} logout={logout} makeAdmin={makeAdmin} />}
+            {modal === 'addProduct' && <AddProductModal setModal={setModal} user={user} sztab={sztab} fetchData={fetchData} />}
+            {modal === 'addAnnounce' && <AddAnnounceModal setModal={setModal} user={user} sztab={sztab} fetchData={fetchData} />}
+          </div>
+        </BG>
+      );
+    }
+
+    // ============ PRODUCTS LIST ============
+    function ProductsList({ products, getUser, setSelectedProduct }) {
+      const cats = [...new Set(products.map(p => p.category))];
+      const formatDate = (d) => new Date(d).toLocaleDateString('pl-PL');
+
+      return (
+        <div className="p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-white text-xl font-bold">Produkty</h2>
+            <span className="bg-gray-800 px-3 py-1 rounded-full text-gray-400 text-xs">{products.length}</span>
+          </div>
+          {products.length === 0 ? (
+            <div className="text-center py-12">
+              <Package className="w-12 h-12 text-gray-700 mx-auto mb-3" />
+              <p className="text-gray-500">Brak produktów</p>
+            </div>
+          ) : cats.map(cat => (
+            <div key={cat} className="mb-5">
+              <h3 className="text-amber-400 text-xs font-bold uppercase tracking-wider mb-2">{cat}</h3>
+              {products.filter(p => p.category === cat).map(p => (
+                <button key={p.id} onClick={() => setSelectedProduct(p)}
+                  className="w-full bg-gray-900/50 border border-gray-800 rounded-xl p-4 mb-2 text-left active:border-amber-500/30">
+                  <div className="flex justify-between">
+                    <div>
+                      <h4 className="text-white font-medium">{p.name}</h4>
+                      <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-500">
+                        <span className="flex items-center gap-1">
+                          {p.user_photo ? <img src={p.user_photo} className="w-4 h-4 rounded-full" /> : p.user_avatar}
+                          {p.user_name}
+                        </span>
+                        <span><Clock className="w-3 h-3 inline" /> {formatDate(p.created_at)}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="bg-amber-500/20 text-amber-400 px-2.5 py-1 rounded-full text-xs font-bold">x{p.quantity}</span>
+                      {p.comments?.length > 0 && <span className="text-gray-600 text-xs"><MessageCircle className="w-3 h-3 inline" /> {p.comments.length}</span>}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // ============ PRODUCT DETAIL ============
+    function ProductDetail({ BG, product, setProduct, user, getUser, sztab, fetchData }) {
+      const [comment, setComment] = useState('');
+      const [loading, setLoading] = useState(false);
+      const formatDate = (d) => new Date(d).toLocaleDateString('pl-PL');
+
+      const addComment = async () => {
+        if (!comment.trim()) return;
+        setLoading(true);
+        await fetch(API + '/api/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: product.id, user_id: user.id, text: comment })
+        });
+        setComment('');
+        await fetchData();
+        const res = await fetch(API + `/api/sztaby/${sztab.id}/products`);
+        const products = await res.json();
+        const updated = products.find(p => p.id === product.id);
+        if (updated) setProduct(updated);
+        setLoading(false);
+      };
+
+      const deleteProduct = async () => {
+        await fetch(API + `/api/products/${product.id}`, { method: 'DELETE' });
+        await fetchData();
+        setProduct(null);
+      };
+
+      const deleteComment = async (cid) => {
+        await fetch(API + `/api/comments/${cid}`, { method: 'DELETE' });
+        await fetchData();
+        const res = await fetch(API + `/api/sztaby/${sztab.id}/products`);
+        const products = await res.json();
+        const updated = products.find(p => p.id === product.id);
+        if (updated) setProduct(updated);
+      };
+
+      return (
+        <BG>
+          <div className="flex flex-col min-h-screen">
+            <header className="bg-gray-950/80 backdrop-blur-xl px-4 py-3 flex items-center gap-3 border-b border-gray-800">
+              <button onClick={() => setProduct(null)} className="p-2 bg-gray-800 rounded-lg"><ArrowLeft className="w-4 h-4" /></button>
+              <span className="font-bold flex-1">Szczegóły</span>
+              {(user?.is_admin || product.user_id === user?.id) && (
+                <button onClick={deleteProduct} className="p-2 bg-red-900/30 rounded-lg"><Trash className="w-4 h-4 text-red-400" /></button>
+              )}
+            </header>
+            <div className="flex-1 overflow-auto p-4 pb-24">
+              <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-4 mb-4">
+                <span className="bg-amber-500/20 text-amber-400 px-2.5 py-1 rounded-full text-xs font-bold">{product.category}</span>
+                <h2 className="text-white text-xl font-bold mt-2">{product.name}</h2>
+                <div className="flex items-center justify-between mt-3">
+                  <div className="flex items-center gap-2 text-gray-400 text-sm">
+                    {product.user_photo ? <img src={product.user_photo} className="w-8 h-8 rounded-full" /> : <span className="text-xl">{product.user_avatar}</span>}
+                    <span>{product.user_name}</span>
+                  </div>
+                  <div className="text-right"><p className="text-white text-2xl font-bold">{product.quantity}</p><p className="text-gray-500 text-xs">szt.</p></div>
+                </div>
+                <p className="mt-3 pt-3 border-t border-gray-800 text-gray-500 text-xs"><Clock className="w-3 h-3 inline" /> {formatDate(product.created_at)}</p>
+              </div>
+              <h3 className="text-white font-bold mb-3 flex items-center gap-2"><MessageCircle className="w-4 h-4 text-pink-400" />Komentarze ({product.comments?.length || 0})</h3>
+              {(!product.comments || product.comments.length === 0) ? (
+                <div className="bg-gray-900/30 rounded-xl p-6 text-center"><p className="text-gray-500">Brak komentarzy</p></div>
+              ) : (
+                <div className="space-y-2">
+                  {product.comments.map(c => (
+                    <div key={c.id} className="bg-gray-900/50 border border-gray-800 rounded-xl p-3 group">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          {c.user_photo ? <img src={c.user_photo} className="w-5 h-5 rounded-full" /> : <span>{c.user_avatar}</span>}
+                          <span className="text-white font-medium">{c.user_name}</span>
+                          <span className="text-gray-600 text-xs">{formatDate(c.created_at)}</span>
+                        </div>
+                        {(user?.is_admin || c.user_id === user?.id) && (
+                          <button onClick={() => deleteComment(c.id)} className="opacity-0 group-hover:opacity-100 p-1 bg-red-900/30 rounded">
+                            <Trash className="w-3 h-3 text-red-400" />
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-gray-300">{c.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="fixed bottom-0 left-0 right-0 bg-gray-950/90 backdrop-blur-xl border-t border-gray-800 p-4 flex gap-3">
+              <input value={comment} onChange={e => setComment(e.target.value)} placeholder="Komentarz..."
+                className="flex-1 bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none" onKeyDown={e => e.key === 'Enter' && addComment()} />
+              <button onClick={addComment} disabled={!comment.trim() || loading} className="bg-gradient-to-r from-amber-500 to-orange-500 p-3 rounded-xl disabled:opacity-40"><Send className="w-5 h-5 text-black" /></button>
+            </div>
+          </div>
+        </BG>
+      );
+    }
+
+    // ============ ADD PRODUCT ============
+    function AddProductModal({ setModal, user, sztab, fetchData }) {
+      const [name, setName] = useState('');
+      const [cat, setCat] = useState('Spożywcze');
+      const [qty, setQty] = useState(1);
+      const [loading, setLoading] = useState(false);
+      const cats = ['Spożywcze', 'Napoje', 'Przekąski', 'Biurowe', 'Dekoracje', 'Inne'];
+
+      const add = async () => {
+        setLoading(true);
+        await fetch(API + '/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sztab_id: sztab.id, user_id: user.id, name, category: cat, quantity: qty })
+        });
+        await fetchData();
+        setModal(null);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-end">
+          <div className="absolute inset-0 bg-black/80" onClick={() => setModal(null)} />
+          <div className="relative w-full bg-gray-950 border-t border-gray-800 rounded-t-2xl p-5">
+            <div className="w-10 h-1 bg-gray-700 rounded-full mx-auto mb-4" />
+            <h2 className="text-white text-xl font-bold mb-4">Dodaj produkt</h2>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Nazwa produktu..."
+              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-white placeholder-gray-600 mb-4 focus:outline-none" />
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {cats.map(c => (
+                <button key={c} onClick={() => setCat(c)} className={`py-2.5 rounded-xl text-sm font-medium ${cat === c ? 'bg-amber-500 text-black' : 'bg-gray-800 text-gray-300'}`}>{c}</button>
+              ))}
+            </div>
+            <div className="flex items-center justify-center gap-4 mb-4">
+              <button onClick={() => setQty(Math.max(1, qty - 1))} className="w-12 h-12 bg-gray-800 rounded-xl text-white text-xl font-bold">-</button>
+              <span className="text-white text-3xl font-bold w-16 text-center">{qty}</span>
+              <button onClick={() => setQty(qty + 1)} className="w-12 h-12 bg-gray-800 rounded-xl text-white text-xl font-bold">+</button>
+            </div>
+            <button onClick={add} disabled={!name.trim() || loading} className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold py-3 rounded-xl disabled:opacity-40">
+              {loading ? 'Dodawanie...' : 'Dodaj'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ ANNOUNCES LIST ============
+    function AnnouncesList({ announces, getUser, user, sztab, fetchData, setModal }) {
+      const formatDate = (d) => new Date(d).toLocaleDateString('pl-PL');
+
+      const del = async (id) => {
+        await fetch(API + `/api/announces/${id}`, { method: 'DELETE' });
+        await fetchData();
+      };
+
+      return (
+        <div className="p-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-white text-xl font-bold">Ogłoszenia</h2>
+            {user?.is_admin && <button onClick={() => setModal('addAnnounce')} className="bg-gradient-to-r from-amber-500 to-orange-500 p-2 rounded-xl"><Plus className="w-4 h-4 text-black" /></button>}
+          </div>
+          {announces.length === 0 ? (
+            <div className="text-center py-12"><Megaphone className="w-12 h-12 text-gray-700 mx-auto mb-3" /><p className="text-gray-500">Brak ogłoszeń</p></div>
+          ) : announces.map(a => (
+            <div key={a.id} className={`bg-gray-900/50 border rounded-xl p-4 mb-3 group ${a.important ? 'border-amber-500/50' : 'border-gray-800'}`}>
+              <div className="flex justify-between">
+                <div className="flex-1">
+                  {a.important ? <div className="flex items-center gap-1.5 mb-2"><Bell className="w-3 h-3 text-amber-400" /><span className="text-amber-400 text-xs font-bold uppercase">Ważne</span></div> : null}
+                  <h3 className="text-white font-bold">{a.title}</h3>
+                  <p className="text-gray-400 mt-1">{a.text}</p>
+                  <p className="text-gray-500 text-xs mt-2">{formatDate(a.created_at)}</p>
+                </div>
+                {user?.is_admin && <button onClick={() => del(a.id)} className="opacity-0 group-hover:opacity-100 p-2 bg-red-900/30 rounded-xl self-start"><Trash className="w-4 h-4 text-red-400" /></button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // ============ ADD ANNOUNCE ============
+    function AddAnnounceModal({ setModal, user, sztab, fetchData }) {
+      const [title, setTitle] = useState('');
+      const [text, setText] = useState('');
+      const [imp, setImp] = useState(false);
+      const [loading, setLoading] = useState(false);
+
+      const add = async () => {
+        setLoading(true);
+        await fetch(API + '/api/announces', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sztab_id: sztab.id, user_id: user.id, title, text, important: imp })
+        });
+        await fetchData();
+        setModal(null);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-end">
+          <div className="absolute inset-0 bg-black/80" onClick={() => setModal(null)} />
+          <div className="relative w-full bg-gray-950 border-t border-gray-800 rounded-t-2xl p-5">
+            <div className="w-10 h-1 bg-gray-700 rounded-full mx-auto mb-4" />
+            <h2 className="text-white text-xl font-bold mb-4">Nowe ogłoszenie</h2>
+            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Tytuł..."
+              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-white placeholder-gray-600 mb-3 focus:outline-none" />
+            <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Treść..." rows={3}
+              className="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-white placeholder-gray-600 resize-none mb-3 focus:outline-none" />
+            <button onClick={() => setImp(!imp)} className={`flex items-center gap-2 w-full p-3 rounded-xl border mb-4 ${imp ? 'bg-amber-500/20 border-amber-500/50' : 'bg-gray-900 border-gray-800'}`}>
+              <Bell className={`w-4 h-4 ${imp ? 'text-amber-400' : 'text-gray-500'}`} /><span className={imp ? 'text-amber-400' : 'text-gray-400'}>Ważne</span>
+            </button>
+            <button onClick={add} disabled={!title.trim() || !text.trim() || loading} className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold py-3 rounded-xl disabled:opacity-40">
+              {loading ? 'Publikowanie...' : 'Opublikuj'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ SIDE MENU ============
+    function SideMenu({ setMenu, user, sztab, logout, makeAdmin }) {
+      const [adminCode, setAdminCode] = useState('');
+      const [checking, setChecking] = useState(false);
+
+      const tryAdmin = async () => {
+        setChecking(true);
+        const res = await fetch(API + `/api/sztaby/${sztab.id}/verify-admin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: adminCode })
+        });
+        const data = await res.json();
+        if (data.valid) {
+          await makeAdmin();
+          setMenu(false);
+          alert('Jesteś teraz administratorem!');
+        } else {
+          alert('Nieprawidłowy kod');
+        }
+        setChecking(false);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/80" onClick={() => setMenu(false)} />
+          <div className="absolute right-0 top-0 bottom-0 w-72 bg-gray-950 border-l border-gray-800 p-5">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-white font-bold text-lg">Menu</h3>
+              <button onClick={() => setMenu(false)} className="p-2 bg-gray-800 rounded-lg"><X className="w-4 h-4" /></button>
+            </div>
+            
+            <a href="/admin" className="w-full flex items-center gap-3 bg-amber-500/10 active:bg-amber-500/20 p-3 rounded-xl mb-2">
+              <Shield className="w-5 h-5 text-amber-400" /><span className="text-amber-400">Panel admina</span>
+            </a>
+
+            {!user?.is_admin && (
+              <div className="mt-4 pt-4 border-t border-gray-800">
+                <p className="text-gray-500 text-xs mb-2">Kod administratora sztabu:</p>
+                <input type="password" value={adminCode} onChange={e => setAdminCode(e.target.value)} placeholder="Kod..."
+                  className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-white text-sm mb-2 focus:outline-none" />
+                <button onClick={tryAdmin} disabled={checking} className="w-full bg-purple-600 text-white py-2 rounded-lg text-sm font-medium disabled:opacity-50">
+                  {checking ? 'Sprawdzanie...' : 'Zaloguj jako admin'}
+                </button>
+              </div>
+            )}
+
+            <div className="mt-4 pt-4 border-t border-gray-800">
+              <button onClick={logout} className="w-full flex items-center gap-3 bg-red-900/20 active:bg-red-900/30 p-3 rounded-xl">
+                <X className="w-5 h-5 text-red-400" /><span className="text-red-400">Wyloguj</span>
+              </button>
+            </div>
+
+            <div className="absolute bottom-5 left-5 right-5 text-center">
+              <p className="text-gray-600 text-xs italic">zaplecze</p>
+              <p className="text-sm font-black bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">WOŚP</p>
+              <Heart className="w-4 h-4 text-red-500 mx-auto mt-2" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

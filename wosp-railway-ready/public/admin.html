@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <title>WOŚP Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { background: #000; overscroll-behavior: none; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+    const API = '';
+    const REFRESH_INTERVAL = 2000;
+
+    const Icon = ({ d, className = "w-5 h-5" }) => (<svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>);
+    const Shield = (p) => <Icon {...p} d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />;
+    const Key = (p) => <Icon {...p} d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />;
+    const Copy = (p) => <Icon {...p} d="M8 4v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.242a2 2 0 0 0-.602-1.43L16.083 2.57A2 2 0 0 0 14.685 2H10a2 2 0 0 0-2 2zM16 18v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2" />;
+    const Refresh = (p) => <Icon {...p} d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />;
+    const Check = (p) => <Icon {...p} d="M20 6L9 17l-5-5" />;
+    const Users = (p) => <Icon {...p} d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />;
+    const Eye = (p) => <Icon {...p} d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />;
+    const EyeOff = (p) => <Icon {...p} d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22" />;
+    const Trash = (p) => <Icon {...p} d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />;
+    const Plus = (p) => <Icon {...p} d="M12 5v14M5 12h14" />;
+    const Search = (p) => <Icon {...p} d="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" />;
+    const ChevronDown = (p) => <Icon {...p} d="M6 9l6 6 6-6" />;
+    const X = (p) => <Icon {...p} d="M18 6L6 18M6 6l12 12" />;
+    const ArrowLeft = (p) => <Icon {...p} d="M19 12H5M12 19l-7-7 7-7" />;
+    const Package = (p) => <Icon {...p} d="M16.5 9.4l-9-5.19M21 16V8l-9-5-9 5v8l9 5 9-5zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />;
+
+    const SZTABY_ZAGRANICZNE = [
+      { id: '7419', name: 'Polska Szkoła WARS i SAWA w Helmond', region: 'Holandia', flag: '🇳🇱' },
+      { id: '3608', name: 'Biblioteka Polska w Amsterdamie', region: 'Holandia', flag: '🇳🇱' },
+      { id: '7336', name: 'Stichting Arka', region: 'Holandia', flag: '🇳🇱' },
+      { id: '6908', name: 'Poolse School Breda-Roosendaal', region: 'Holandia', flag: '🇳🇱' },
+      { id: '7278', name: 'WOSP NJ/NY', region: 'USA', flag: '🇺🇸' },
+      { id: '7221', name: 'WOSP DC', region: 'USA', flag: '🇺🇸' },
+      { id: '6877', name: 'Copernicus Center', region: 'USA', flag: '🇺🇸' },
+      { id: '5938', name: 'Stowarzyszenie Polskie w Slough', region: 'UK', flag: '🇬🇧' },
+      { id: '7188', name: 'The Sikorski Polish Club', region: 'UK', flag: '🇬🇧' },
+      { id: '8239', name: 'Great Orchestra of Polish Hearts', region: 'UK', flag: '🇬🇧' },
+      { id: '7314', name: 'Polskie Towarzystwo w Berlinie', region: 'Niemcy', flag: '🇩🇪' },
+      { id: '7733', name: 'Polnische Herzen e.V.', region: 'Niemcy', flag: '🇩🇪' },
+      { id: '7248', name: 'Polska Szkoła w Galway', region: 'Irlandia', flag: '🇮🇪' },
+      { id: '3517', name: 'WOSP MADRID', region: 'Hiszpania', flag: '🇪🇸' },
+      { id: '7897', name: 'Polonia w Bern', region: 'Szwajcaria', flag: '🇨🇭' },
+      { id: '4152', name: 'PaniPaniJapan', region: 'Japonia', flag: '🇯🇵' },
+    ];
+
+    const SZTABY_POLSKIE = [
+      { id: '7352', name: 'GOKiS w Kątach Wrocławskich', region: 'Dolnośląskie', flag: '🇵🇱' },
+      { id: '4131', name: 'Manufaktura', region: 'Łódzkie', flag: '🇵🇱' },
+      { id: '7701', name: 'mBank S.A.', region: 'Mazowieckie', flag: '🇵🇱' },
+      { id: '8123', name: 'Nowohuckie Centrum Kultury', region: 'Małopolskie', flag: '🇵🇱' },
+      { id: '389', name: 'Wrzesiński Ośrodek Kultury', region: 'Wielkopolskie', flag: '🇵🇱' },
+      { id: '7260', name: 'Centrum Kultury w Piasecznie', region: 'Mazowieckie', flag: '🇵🇱' },
+      { id: '164', name: 'Fabryka Sztuk', region: 'Mazowieckie', flag: '🇵🇱' },
+      { id: '7665', name: 'MOK w Olkuszu', region: 'Małopolskie', flag: '🇵🇱' },
+      { id: '2077', name: 'CK Zamek', region: 'Wielkopolskie', flag: '🇵🇱' },
+      { id: '368', name: 'Urząd Miejski w Koszalinie', region: 'Zachodniopomorskie', flag: '🇵🇱' },
+    ];
+
+    function App() {
+      const [sztaby, setSztaby] = useState([]);
+      const [stats, setStats] = useState({ sztaby: 0, users: 0, products: 0 });
+      const [selected, setSelected] = useState(null);
+      const [showAdd, setShowAdd] = useState(false);
+      const [copied, setCopied] = useState(null);
+      const [show, setShow] = useState({});
+      const [search, setSearch] = useState('');
+      const [addTab, setAddTab] = useState('zagraniczne');
+      const [addSearch, setAddSearch] = useState('');
+
+      const fetchData = useCallback(async () => {
+        try {
+          const [sztabyRes, statsRes] = await Promise.all([
+            fetch(API + '/api/admin/sztaby'),
+            fetch(API + '/api/stats')
+          ]);
+          setSztaby(await sztabyRes.json());
+          setStats(await statsRes.json());
+        } catch (e) {}
+      }, []);
+
+      useEffect(() => {
+        fetchData();
+        const interval = setInterval(fetchData, REFRESH_INTERVAL);
+        return () => clearInterval(interval);
+      }, [fetchData]);
+
+      const filtered = sztaby.filter(s => (s.name || s.id).toLowerCase().includes(search.toLowerCase()));
+      const copy = (t, k) => { navigator.clipboard.writeText(t); setCopied(k); setTimeout(() => setCopied(null), 2000); };
+      const toggle = (id, type) => setShow(p => ({ ...p, [`${id}-${type}`]: !p[`${id}-${type}`] }));
+
+      const regenerate = async (id, type) => {
+        await fetch(API + `/api/sztaby/${id}/generate-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type })
+        });
+        await fetchData();
+      };
+
+      const deleteSztab = async (id) => {
+        if (!confirm('Usunąć sztab i wszystkie dane?')) return;
+        await fetch(API + `/api/sztaby/${id}`, { method: 'DELETE' });
+        setSelected(null);
+        await fetchData();
+      };
+
+      const addSztab = async (item) => {
+        if (sztaby.find(s => s.id === item.id)) { alert('Sztab już istnieje!'); return; }
+        try {
+        await apiFetch('/api/sztaby', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item)
+        });
+        setShowAdd(false);
+        await fetchData();
+      } catch (e) {
+        alert('Błąd dodawania sztabu: ' + (e.message || e));
+        console.error(e);
+      }
+      };
+
+      const filteredAdd = addTab === 'zagraniczne'
+        ? SZTABY_ZAGRANICZNE.filter(s => s.name.toLowerCase().includes(addSearch.toLowerCase()))
+        : SZTABY_POLSKIE.filter(s => s.name.toLowerCase().includes(addSearch.toLowerCase()));
+
+      return (
+        <div className="min-h-screen bg-black text-white">
+          <div className="fixed inset-0 bg-gradient-to-br from-gray-950 via-black to-gray-950" />
+          <div className="fixed inset-0 pointer-events-none">
+            <div className="absolute top-0 left-1/4 w-96 h-96 bg-amber-600 rounded-full blur-3xl opacity-5" />
+            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600 rounded-full blur-3xl opacity-5" />
+          </div>
+
+          <div className="relative z-10">
+            <header className="border-b border-gray-800 bg-gray-950/90 backdrop-blur-xl sticky top-0 z-50">
+              <div className="px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <a href="/" className="p-2 bg-gray-800 rounded-lg"><ArrowLeft className="w-4 h-4" /></a>
+                  <div className="bg-gradient-to-br from-amber-400 to-orange-500 p-2.5 rounded-xl">
+                    <Shield className="w-5 h-5 text-black" />
+                  </div>
+                  <div>
+                    <h1 className="text-base font-bold">Panel Administratora</h1>
+                    <p className="text-gray-500 text-xs">Generator kodów</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-gray-600 text-xs uppercase tracking-widest">zaplecze</p>
+                  <p className="text-lg font-black bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent">WOŚP</p>
+                </div>
+              </div>
+            </header>
+
+            <main className="px-4 py-4 pb-8">
+              {/* Stats */}
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                <div className="bg-gray-950 border border-gray-800 rounded-xl p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1.5 rounded-lg bg-amber-900/50"><Key className="w-3 h-3 text-amber-400" /></div>
+                    <span className="text-gray-500 text-xs">Sztabów</span>
+                  </div>
+                  <p className="text-2xl font-bold">{stats.sztaby}</p>
+                </div>
+                <div className="bg-gray-950 border border-gray-800 rounded-xl p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1.5 rounded-lg bg-cyan-900/50"><Users className="w-3 h-3 text-cyan-400" /></div>
+                    <span className="text-gray-500 text-xs">Użytk.</span>
+                  </div>
+                  <p className="text-2xl font-bold">{stats.users}</p>
+                </div>
+                <div className="bg-gray-950 border border-gray-800 rounded-xl p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1.5 rounded-lg bg-purple-900/50"><Package className="w-3 h-3 text-purple-400" /></div>
+                    <span className="text-gray-500 text-xs">Prod.</span>
+                  </div>
+                  <p className="text-2xl font-bold">{stats.products}</p>
+                </div>
+              </div>
+
+              {/* Search & Add */}
+              <div className="flex gap-2 mb-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
+                  <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Szukaj..."
+                    className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-amber-500/50 placeholder-gray-600" />
+                </div>
+                <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 text-black px-4 py-2.5 rounded-xl font-bold text-sm">
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Sztaby List */}
+              <div className="bg-gray-950 border border-gray-800 rounded-xl overflow-hidden mb-4">
+                <div className="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
+                  <Key className="w-4 h-4 text-amber-400" />
+                  <h2 className="font-bold text-sm">Zarządzanie kodami</h2>
+                </div>
+
+                <div className="divide-y divide-gray-900">
+                  {filtered.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-gray-600 text-sm">Brak sztabów. Dodaj pierwszy!</div>
+                  ) : filtered.map(s => (
+                    <div key={s.id} className={`${selected === s.id ? 'bg-gray-900/50' : ''}`}>
+                      <button onClick={() => setSelected(selected === s.id ? null : s.id)} className="w-full px-4 py-3 flex items-center justify-between text-left active:bg-gray-900/30">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="text-lg">{s.flag || '🇵🇱'}</span>
+                          <div className="bg-gray-800 px-2 py-1 rounded font-mono text-amber-400 text-xs shrink-0">{s.id}</div>
+                          <div className="min-w-0">
+                            <h3 className="font-medium text-sm truncate">{s.name || 'Sztab #' + s.id}</h3>
+                            <p className="text-gray-500 text-xs truncate">{s.region} • 👥 {s.users_count || 0} • 📦 {s.products_count || 0}</p>
+                          </div>
+                        </div>
+                        <ChevronDown className={`w-4 h-4 text-gray-600 shrink-0 ml-2 transition-transform ${selected === s.id ? 'rotate-180' : ''}`} />
+                      </button>
+                      
+                      {selected === s.id && (
+                        <div className="px-4 pb-4 space-y-3 border-t border-gray-800 pt-3">
+                          {/* Access Code */}
+                          <div className="bg-black border border-gray-800 rounded-xl p-3">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-gray-500 text-xs uppercase tracking-wider flex items-center gap-1"><Key className="w-3 h-3" />Kod dostępu</span>
+                              <button onClick={() => regenerate(s.id, 'access')} className="p-1.5 active:bg-gray-800 rounded-lg"><Refresh className="w-3 h-3 text-gray-500" /></button>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 bg-gray-950 rounded-lg px-3 py-2.5 font-mono text-base tracking-widest text-cyan-400">
+                                {show[`${s.id}-access`] ? s.access_code : '• • • • • • • •'}
+                              </div>
+                              <button onClick={() => toggle(s.id, 'access')} className="p-2 bg-gray-800 rounded-lg">
+                                {show[`${s.id}-access`] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                              <button onClick={() => copy(s.access_code, `a-${s.id}`)} className="p-2 bg-cyan-900/50 rounded-lg">
+                                {copied === `a-${s.id}` ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-cyan-400" />}
+                              </button>
+                            </div>
+                            <p className="text-gray-700 text-xs mt-2">→ Podaj członkom sztabu</p>
+                          </div>
+
+                          {/* Admin Code */}
+                          <div className="bg-black border border-gray-800 rounded-xl p-3">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-gray-500 text-xs uppercase tracking-wider flex items-center gap-1"><Shield className="w-3 h-3" />Kod admina</span>
+                              <button onClick={() => regenerate(s.id, 'admin')} className="p-1.5 active:bg-gray-800 rounded-lg"><Refresh className="w-3 h-3 text-gray-500" /></button>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 bg-gray-950 rounded-lg px-3 py-2.5 font-mono text-base tracking-widest text-amber-400">
+                                {show[`${s.id}-admin`] ? s.admin_code : '• • • • • • • • • •'}
+                              </div>
+                              <button onClick={() => toggle(s.id, 'admin')} className="p-2 bg-gray-800 rounded-lg">
+                                {show[`${s.id}-admin`] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                              <button onClick={() => copy(s.admin_code, `b-${s.id}`)} className="p-2 bg-amber-900/50 rounded-lg">
+                                {copied === `b-${s.id}` ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
+                              </button>
+                            </div>
+                            <p className="text-gray-700 text-xs mt-2">⚠ Tylko dla Ciebie!</p>
+                          </div>
+
+                          <button onClick={() => deleteSztab(s.id)} className="w-full flex items-center justify-center gap-2 bg-red-900/30 text-red-400 py-2.5 rounded-xl text-sm">
+                            <Trash className="w-4 h-4" />Usuń sztab
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Generator */}
+              <div className="bg-gray-950 border border-amber-900/50 rounded-xl p-4">
+                <h2 className="font-bold text-sm mb-3 flex items-center gap-2"><Refresh className="w-4 h-4 text-amber-400" />Szybki generator</h2>
+                <div className="space-y-3">
+                  <QuickGen label="Kod dostępu" type="access" color="cyan" />
+                  <QuickGen label="Kod admina" type="admin" color="yellow" />
+                </div>
+              </div>
+            </main>
+          </div>
+
+          {/* Add Modal */}
+          {showAdd && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+              <div className="absolute inset-0 bg-black/90" onClick={() => setShowAdd(false)} />
+              <div className="relative bg-gray-950 border border-gray-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[85vh] flex flex-col">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800 shrink-0">
+                  <h2 className="font-bold flex items-center gap-2"><Plus className="w-5 h-5 text-amber-400" />Dodaj sztab</h2>
+                  <button onClick={() => setShowAdd(false)} className="p-2 active:bg-gray-800 rounded-lg"><X className="w-5 h-5" /></button>
+                </div>
+                
+                <div className="flex border-b border-gray-800 shrink-0">
+                  <button onClick={() => setAddTab('zagraniczne')} className={`flex-1 py-3 text-sm font-medium ${addTab === 'zagraniczne' ? 'text-amber-400 border-b-2 border-amber-400 bg-gray-900/50' : 'text-gray-500'}`}>
+                    🌍 Zagraniczne
+                  </button>
+                  <button onClick={() => setAddTab('polskie')} className={`flex-1 py-3 text-sm font-medium ${addTab === 'polskie' ? 'text-amber-400 border-b-2 border-amber-400 bg-gray-900/50' : 'text-gray-500'}`}>
+                    🇵🇱 Polskie
+                  </button>
+                </div>
+                
+                <div className="p-3 border-b border-gray-800 shrink-0">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
+                    <input value={addSearch} onChange={e => setAddSearch(e.target.value)} placeholder="Szukaj sztabu..."
+                      className="w-full bg-black border border-gray-800 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none placeholder-gray-600" />
+                  </div>
+                </div>
+                
+                <div className="flex-1 overflow-auto">
+                  {filteredAdd.map(item => (
+                    <button key={item.id} onClick={() => addSztab(item)}
+                      className="w-full flex items-center justify-between px-4 py-3 active:bg-gray-900/50 text-left border-b border-gray-900">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xl shrink-0">{item.flag}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{item.name}</p>
+                          <p className="text-gray-500 text-xs">{item.region} • #{item.id}</p>
+                        </div>
+                      </div>
+                      <Plus className="w-4 h-4 text-gray-600 shrink-0 ml-2" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function QuickGen({ label, type, color }) {
+      const [code, setCode] = useState('');
+      const [cp, setCp] = useState(false);
+      const gen = () => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const random = Array.from({ length: type === 'access' ? 4 : 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        setCode(type === 'access' ? 'WOSP' + random : 'XXXX' + random + 'X');
+      };
+      const Icon = ({ d, className = "w-5 h-5" }) => (<svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}><path d={d} /></svg>);
+      return (
+        <div className="bg-black rounded-xl p-4 border border-gray-800">
+          <p className="text-gray-500 text-xs uppercase tracking-wider mb-3">{label}</p>
+          <div className="flex items-center gap-2">
+            <div className={`flex-1 bg-gray-950 rounded-lg px-4 py-3 font-mono text-lg tracking-widest ${color === 'yellow' ? 'text-amber-400' : 'text-cyan-400'}`}>
+              {code || '— — — —'}
+            </div>
+            <button onClick={gen} className="p-3 bg-gray-800 rounded-lg active:bg-gray-700">
+              <Icon d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" className="w-5 h-5 text-gray-400" />
+            </button>
+            <button onClick={() => { if (code) { navigator.clipboard.writeText(code); setCp(true); setTimeout(() => setCp(false), 1500); }}} disabled={!code} 
+              className={`p-3 rounded-lg disabled:opacity-30 ${color === 'yellow' ? 'bg-amber-900/50' : 'bg-cyan-900/50'}`}>
+              {cp ? <Icon d="M20 6L9 17l-5-5" className="w-5 h-5 text-emerald-400" /> : <Icon d="M8 4v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.242a2 2 0 0 0-.602-1.43L16.083 2.57A2 2 0 0 0 14.685 2H10a2 2 0 0 0-2 2zM16 18v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2" className={`w-5 h-5 ${color === 'yellow' ? 'text-amber-400' : 'text-cyan-400'}`} />}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
